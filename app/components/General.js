@@ -409,7 +409,7 @@ export default function General({ stationData, unit, targetTime, settings }) {
                 return (
                   <div
                     key={ind}
-                    className={`w-1/2 md:w-[42%] h-[94%] flex flex-none flex-col gap-2 bg-blue-950 rounded-lg p-2 justify-center items-center overflow-auto ${border || (highlightFirst && ind === 0) ? "border-[5px] border-blue-300 border-solid" : ""}`}
+                    className={`w-1/2 md:w-[42%] h-[31vh] flex flex-none flex-col gap-2 bg-blue-950 rounded-lg p-2 justify-center items-center overflow-auto ${border || (highlightFirst && ind === 0) ? "border-[3px] border-blue-300 border-solid" : ""}`}
                   >
                     <div className="flex items-center gap-2">
                       <div className="flex items-center gap-[2px]">
