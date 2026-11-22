@@ -9,10 +9,12 @@ import clsx from "clsx";
 import { motion } from "framer-motion";
 import { IoMdTime } from "react-icons/io";
 import { TbArrowsRandom } from "react-icons/tb";
+import Blur from "./Blur";
 const geomagnetism = require("geomagnetism");
 
 export default function General({ stationData, unit, targetTime, settings }) {
   const [wxSummary, setWxSummary] = useState();
+  const [openRaw, setOpenRaw] = useState(false);
   const [magVar, setMagVar] = useState();
   const [wxType, setWxType] = useState("now");
   const [time, setTime] = useState("--:-- ---");
@@ -125,7 +127,21 @@ export default function General({ stationData, unit, targetTime, settings }) {
           </div>
         </section>
         <section>
-          <h3 className="text-blue-300 text-md font-bold mb-2">Weather</h3>
+          <div className="flex gap-2">
+            <h3 className="text-blue-300 text-md font-bold mb-2">Weather</h3>
+            <span
+              className="rounded-lg text-sm
+              bg-blue-600
+              grid
+              items-center
+              justify-items-center
+             h-6 w-12"
+              onClick={() => setOpenRaw(!openRaw)}
+            >
+              Raw
+            </span>
+          </div>
+
           <div
             className={`flex w-[50vw] md:w-[23vw] items-center justify-self-center h-6 bg-slate-500 rounded-md relative mb-4`}
           >
@@ -160,6 +176,11 @@ export default function General({ stationData, unit, targetTime, settings }) {
               <h2>Forecast</h2>
             </div>
           </div>
+          <p
+            className={`${openRaw ? "" : "hidden"} bg-linear-to-br from-slate-900 to-blue-700 rounded-lg grid items-center justify-items-center text-md font-bold p-2 text-blue-300 mb-2`}
+          >
+            {wxType === "now" ? stationData.wx.raw : stationData.fcast.raw}
+          </p>
 
           {wxType === "now" ? (
             <>
@@ -243,7 +264,11 @@ export default function General({ stationData, unit, targetTime, settings }) {
                 if (!period.wind_speed) {
                   for (let index = ind - 1; index >= 0; index--) {
                     const period = stationData.fcast.forecast[index];
-                    if (period.wind_speed && period.type === "FROM") {
+                    if (
+                      period.wind_speed &&
+                      ((period.type === "FROM" && !period.probability) ||
+                        period.type === "BECMG")
+                    ) {
                       ws = period.wind_speed.value;
                       wg = period.wind_gust ? period.wind_gust.value : "--";
                       wd =
@@ -270,7 +295,11 @@ export default function General({ stationData, unit, targetTime, settings }) {
                 if (period.clouds.length === 0 && ind !== 0) {
                   for (let index = ind - 1; index >= 0; index--) {
                     const period = stationData.fcast.forecast[index];
-                    if (period.clouds.length > 0 && period.type === "FROM") {
+                    if (
+                      period.clouds.length > 0 &&
+                      ((period.type === "FROM" && !period.probability) ||
+                        period.type === "BECMG")
+                    ) {
                       clouds = period.clouds;
 
                       break;
@@ -282,7 +311,11 @@ export default function General({ stationData, unit, targetTime, settings }) {
                 if (!period.visibility) {
                   for (let index = ind - 1; index >= 0; index--) {
                     const period = stationData.fcast.forecast[index];
-                    if (period.visibility && period.type === "FROM") {
+                    if (
+                      period.visibility &&
+                      ((period.type === "FROM" && !period.probability) ||
+                        period.type === "BECMG")
+                    ) {
                       vis = period.visibility ? period.visibility.repr : "--";
 
                       break;
@@ -294,7 +327,11 @@ export default function General({ stationData, unit, targetTime, settings }) {
                 if (!period.wx_codes) {
                   for (let index = ind - 1; index >= 0; index--) {
                     const period = stationData.fcast.forecast[index];
-                    if (period.wx_codes && period.type === "FROM") {
+                    if (
+                      period.wx_codes &&
+                      ((period.type === "FROM" && !period.probability) ||
+                        period.type === "BECMG")
+                    ) {
                       codes = period.wx_codes;
 
                       break;
@@ -306,10 +343,13 @@ export default function General({ stationData, unit, targetTime, settings }) {
 
                 const wUnit = wxSummary.windUnit;
                 const wind = ConvertWind(ws, wg, wUnit, unit);
+
                 const start = DateTime.fromISO(
-                  ind === 0
-                    ? stationData.fcast.start_time.dt
-                    : period.start_time.dt,
+                  period.type !== "BECMG"
+                    ? ind === 0
+                      ? stationData.fcast.start_time.dt
+                      : period.start_time.dt
+                    : period.transition_start.dt,
                   { zone: settings.time !== "gmt" ? stationData.tz : "UTC" },
                 );
                 const end = DateTime.fromISO(
@@ -321,16 +361,39 @@ export default function General({ stationData, unit, targetTime, settings }) {
                   },
                 );
 
+                let highlightFirst = true;
                 let border = false;
-                if (
-                  DateTime.fromISO(targetTime, {
-                    zone: settings.time !== "gmt" ? stationData.tz : "UTC",
-                  }) >= start &&
-                  DateTime.fromISO(targetTime, {
-                    zone: settings.time !== "gmt" ? stationData.tz : "UTC",
-                  }) <= end
-                ) {
-                  border = true;
+                if (ind === 0) {
+                  stationData.fcast.forecast.forEach((per, index) => {
+                    const s = DateTime.fromISO(per.start_time.dt, {
+                      zone: settings.time !== "gmt" ? stationData.tz : "UTC",
+                    });
+                    const e = DateTime.fromISO(per.end_time.dt, {
+                      zone: settings.time !== "gmt" ? stationData.tz : "UTC",
+                    });
+                    if (
+                      index > 0 &&
+                      DateTime.fromISO(targetTime, {
+                        zone: settings.time !== "gmt" ? stationData.tz : "UTC",
+                      }) >= s &&
+                      DateTime.fromISO(targetTime, {
+                        zone: settings.time !== "gmt" ? stationData.tz : "UTC",
+                      }) <= e
+                    ) {
+                      highlightFirst = false;
+                    }
+                  });
+                } else {
+                  if (
+                    DateTime.fromISO(targetTime, {
+                      zone: settings.time !== "gmt" ? stationData.tz : "UTC",
+                    }) >= start &&
+                    DateTime.fromISO(targetTime, {
+                      zone: settings.time !== "gmt" ? stationData.tz : "UTC",
+                    }) <= end
+                  ) {
+                    border = true;
+                  }
                 }
 
                 const summary = ConvertWeather(
@@ -346,7 +409,7 @@ export default function General({ stationData, unit, targetTime, settings }) {
                 return (
                   <div
                     key={ind}
-                    className={`w-1/2 md:w-[42%] flex flex-none flex-col gap-2 bg-blue-950 rounded-lg p-2 justify-center items-center overflow-auto ${border ? "border-[5px] border-blue-300 border-solid" : ""}`}
+                    className={`w-1/2 md:w-[42%] h-[94%] flex flex-none flex-col gap-2 bg-blue-950 rounded-lg p-2 justify-center items-center overflow-auto ${border || (highlightFirst && ind === 0) ? "border-[5px] border-blue-300 border-solid" : ""}`}
                   >
                     <div className="flex items-center gap-2">
                       <div className="flex items-center gap-[2px]">
@@ -373,8 +436,8 @@ export default function General({ stationData, unit, targetTime, settings }) {
                         </div>
                       </div>
                       <p className="text-slate-300 text-xs">
-                        {period.type !== "FROM"
-                          ? `${period.type}${Number.isFinite(period.probability) ? (Number(period.probability) > 1 ? ` ${period.probability}%` : ` ${Math.round(Number(period.probability) * 100)}%`) : ""}`
+                        {period.type !== "FROM" || period.probability
+                          ? `${period.probability ? "PROB" : period.type}${period.probability ? (Number.isFinite(period.probability.value) ? (Number(period.probability.value) > 1 ? ` ${period.probability.value}%` : ` ${Math.round(Number(period.probability.value) * 100)}%`) : "") : ""}`
                           : ""}
                       </p>
                     </div>

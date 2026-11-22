@@ -95,13 +95,13 @@ export default function VecAgent({ context, refresh }) {
 
   if (context) {
     return (
-      <div className="flex items-baseline gap-2 fixed bottom-12 left-4 z-[200]">
+      <div className="flex items-baseline gap-2 fixed bottom-10 left-4 z-[200]">
         <div
-          className="w-16 h-16 grid items-center justify-items-center rounded-full bg-blue-500 mt-auto"
+          className="w-12 h-12 grid items-center justify-items-center rounded-full bg-blue-500 mt-auto"
           onClick={() => setOpen(!open)}
         >
           <FaRobot
-            className={`${"text-blue-950 text-[30px] md:text-[35px]"}`}
+            className={`${"text-blue-950 text-[25px] md:text-[30px]"}`}
           />
         </div>
         <div

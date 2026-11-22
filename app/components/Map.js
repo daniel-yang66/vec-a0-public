@@ -1267,7 +1267,7 @@ export default memo(function Map({
               onSetType("flt");
               details === "on" ? onSetDetails("off") : onSetDetails("on");
             }}
-            className={`h-6 grid items-center justify-items-center bg-emerald-300 font-semibold rounded-lg hover:cursor-pointer px-2 text-sm text-slate-900`}
+            className={`h-6 grid items-center justify-items-center bg-blue-900 font-semibold rounded-lg hover:cursor-pointer px-2 text-sm text-slate-300`}
           >
             More
           </div>
