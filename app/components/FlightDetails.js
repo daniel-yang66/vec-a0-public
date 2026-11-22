@@ -25,6 +25,7 @@ export default function FlightDetails({
   onSetAgentRefreshed,
   agentRefresh,
   onSetAgentContext,
+  settings,
 }) {
   const [charts, setCharts] = useState();
   const [activeChart, setActiveChart] = useState();
@@ -279,6 +280,7 @@ export default function FlightDetails({
                       }
                 }
                 unit={unit}
+                settings={settings}
                 targetTime={
                   airport === "dep"
                     ? String(flight.dep_time_utc).replace(" ", "T") + ":00Z"

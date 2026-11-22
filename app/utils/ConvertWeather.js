@@ -47,92 +47,95 @@ export function ConvertWeather(clouds, codes, info, tz, time) {
 
   let condition = "Fair";
   let symbol = night ? (
-    <WiNightClear className="text-[60px] text-blue-400" />
+    <WiNightClear className="text-[56px] text-blue-400" />
   ) : (
-    <WiDaySunny className="text-[60px] text-blue-400" />
+    <WiDaySunny className="text-[56px] text-blue-400" />
   );
+  if (clouds) {
+    clouds.some((cloud) => {
+      if (
+        (cloud.type === "BKN" || cloud.type === "OVC" || cloud.type === "VV") &&
+        cloud.altitude
+      ) {
+        ceiling = Math.round(cloud.altitude * 100).toLocaleString();
+        return true;
+      }
+    });
+  }
 
-  clouds.some((cloud) => {
-    if (
-      (cloud.type === "BKN" || cloud.type === "OVC" || cloud.type === "VV") &&
-      cloud.altitude
-    ) {
-      ceiling = Math.round(cloud.altitude * 100).toLocaleString();
-      return true;
-    }
-  });
-
-  if (codes.length === 0 && clouds.length > 0) {
+  if (codes && clouds && codes.length === 0 && clouds.length > 0) {
     clouds.forEach((cloud) => {
       if (cloud.type === "SCT" || cloud.type === "FEW") {
         condition = "Fair";
         symbol = night ? (
-          <WiNightAltPartlyCloudy className="text-[60px] text-blue-400" />
+          <WiNightAltPartlyCloudy className="text-[56px] text-blue-400" />
         ) : (
-          <WiDaySunnyOvercast className="text-[60px] text-blue-400" />
+          <WiDaySunnyOvercast className="text-[56px] text-blue-400" />
         );
       } else if (cloud.type === "OVC" || cloud.type === "VV") {
         condition = "Overcast";
-        symbol = <WiCloudy className="text-[60px] text-blue-400" />;
+        symbol = <WiCloudy className="text-[56px] text-blue-400" />;
       } else if (cloud.type === "BKN") {
         condition = "Cloudy";
         symbol = night ? (
-          <WiNightAltCloudy className="text-[60px] text-blue-400" />
+          <WiNightAltCloudy className="text-[56px] text-blue-400" />
         ) : (
-          <WiDayCloudy className="text-[60px] text-blue-400" />
+          <WiDayCloudy className="text-[56px] text-blue-400" />
         );
       }
     });
   } else {
-    codes.forEach((code) => {
-      if (
-        code.repr.includes("RA") ||
-        code.repr.includes("DZ") ||
-        code.repr.includes("SH")
-      ) {
-        condition = code.value;
-        symbol = night ? (
-          <WiNightRain className="text-[60px] text-blue-400" />
-        ) : (
-          <WiDayRain className="text-[60px] text-blue-400" />
-        );
-      } else if (
-        code.repr.includes("SN") ||
-        code.repr.includes("GR") ||
-        code.repr.includes("GS") ||
-        code.repr.includes("SG") ||
-        code.repr.includes("IC") ||
-        code.repr.includes("PL")
-      ) {
-        condition = code.value;
-        symbol = night ? (
-          <WiNightSnow className="text-[60px] text-blue-400" />
-        ) : (
-          <WiDaySnow className="text-[60px] text-blue-400" />
-        );
-      } else if (
-        code.repr.includes("FG") ||
-        code.repr.includes("BR") ||
-        code.repr.includes("HZ") ||
-        code.repr.includes("FU") ||
-        code.repr.includes("SA") ||
-        code.repr.includes("DU")
-      ) {
-        condition = code.value;
-        symbol = night ? (
-          <WiNightFog className="text-[60px] text-blue-400" />
-        ) : (
-          <WiDayFog className="text-[60px] text-blue-400" />
-        );
-      } else if (code.repr.includes("TS")) {
-        condition = code.value;
-        symbol = night ? (
-          <WiNightThunderstorm className="text-[60px] text-blue-400" />
-        ) : (
-          <WiDayThunderstorm className="text-[60px] text-blue-400" />
-        );
-      }
-    });
+    if (codes && codes.length > 0) {
+      codes.forEach((code) => {
+        if (
+          code.repr.includes("RA") ||
+          code.repr.includes("DZ") ||
+          code.repr.includes("SH")
+        ) {
+          condition = code.value;
+          symbol = night ? (
+            <WiNightRain className="text-[56px] text-blue-400" />
+          ) : (
+            <WiDayRain className="text-[56px] text-blue-400" />
+          );
+        } else if (
+          code.repr.includes("SN") ||
+          code.repr.includes("GR") ||
+          code.repr.includes("GS") ||
+          code.repr.includes("SG") ||
+          code.repr.includes("IC") ||
+          code.repr.includes("PL")
+        ) {
+          condition = code.value;
+          symbol = night ? (
+            <WiNightSnow className="text-[56px] text-blue-400" />
+          ) : (
+            <WiDaySnow className="text-[56px] text-blue-400" />
+          );
+        } else if (
+          code.repr.includes("FG") ||
+          code.repr.includes("BR") ||
+          code.repr.includes("HZ") ||
+          code.repr.includes("FU") ||
+          code.repr.includes("SA") ||
+          code.repr.includes("DU")
+        ) {
+          condition = code.value;
+          symbol = night ? (
+            <WiNightFog className="text-[56px] text-blue-400" />
+          ) : (
+            <WiDayFog className="text-[56px] text-blue-400" />
+          );
+        } else if (code.repr.includes("TS")) {
+          condition = code.value;
+          symbol = night ? (
+            <WiNightThunderstorm className="text-[56px] text-blue-400" />
+          ) : (
+            <WiDayThunderstorm className="text-[56px] text-blue-400" />
+          );
+        }
+      });
+    }
   }
   return {
     ceiling: ceiling,

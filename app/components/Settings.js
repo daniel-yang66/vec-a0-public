@@ -3,20 +3,33 @@ import Blur from "./Blur";
 import { useState, useEffect } from "react";
 import { IoMdCloseCircle } from "react-icons/io";
 export default function Settings({
-  autoRefresh,
   onSetSettings,
   settings,
   onSetSettingsClose,
   dark,
 }) {
-  const [unitActive, setUnitActive] = useState(settings.unit);
-  const [refreshActive, setRefreshActive] = useState(settings.refresh);
-  const [darkActive, setDarkActive] = useState(settings.darkMode);
+  const [active, setActive] = useState(settings);
+
+  const UpdateSetting = (key, newValue) => {
+    onSetSettings((prev) => {
+      const newSettings = {
+        ...prev,
+        [key]: newValue,
+      };
+      localStorage.setItem("settings", JSON.stringify(newSettings));
+      return newSettings;
+    });
+
+    setActive((prev) => {
+      return {
+        ...prev,
+        [key]: newValue,
+      };
+    });
+  };
 
   useEffect(() => {
-    setUnitActive(settings.unit);
-    setRefreshActive(settings.refresh);
-    setDarkActive(settings.darkMode);
+    setActive(settings);
   }, [settings]);
 
   return (
@@ -29,159 +42,133 @@ export default function Settings({
           className="text-[30px] absolute top-1 right-1 text-red-500"
           onClick={() => onSetSettingsClose(true)}
         />
-        <div className="flex flex-col gap-2 items-center">
-          <p className="text-blue-300 text-lg font-semibold">Units</p>
-          <div className="flex gap-2">
-            <span
-              onClick={() => {
-                setUnitActive("av");
-                onSetSettings((prev) => {
-                  return {
-                    unit: "av",
-                    refresh: prev.refresh,
-                    dark: prev.dark,
-                    darkMode: prev.darkMode,
-                  };
-                });
-                localStorage.setItem("unit", "av");
-              }}
-              className={`grid items-center justify-items-center text-slate-900 ${unitActive === "av" ? "bg-blue-400" : "bg-slate-400"} font-semibold rounded-lg hover:cursor-pointer text-md px-2`}
-            >
-              Aviation
-            </span>
-            <span
-              onClick={() => {
-                setUnitActive("imp");
-                onSetSettings((prev) => {
-                  return {
-                    unit: "imp",
-                    refresh: prev.refresh,
-                    dark: prev.dark,
-                    darkMode: prev.darkMode,
-                  };
-                });
-                localStorage.setItem("unit", "imp");
-              }}
-              className={`grid items-center justify-items-center text-slate-900 ${unitActive === "imp" ? "bg-blue-400" : "bg-slate-400"} font-semibold rounded-lg hover:cursor-pointer text-md px-2`}
-            >
-              Imperial
-            </span>
-            <span
-              onClick={() => {
-                setUnitActive("met");
-                onSetSettings((prev) => {
-                  return {
-                    unit: "met",
-                    refresh: prev.refresh,
-                    dark: prev.dark,
-                    darkMode: prev.darkMode,
-                  };
-                });
-                localStorage.setItem("unit", "met");
-              }}
-              className={`grid items-center justify-items-center text-slate-900 ${unitActive === "met" ? "bg-blue-400" : "bg-slate-400"} font-semibold rounded-lg hover:cursor-pointer text-md px-2`}
-            >
-              Metric
-            </span>
+        <div className="flex flex-col gap-2">
+          <div className="flex gap-4 items-center">
+            <p className="text-blue-300 text-lg font-semibold">Units</p>
+            <div className="flex gap-2">
+              <span
+                onClick={() => {
+                  UpdateSetting("unit", "av");
+                }}
+                className={`grid items-center justify-items-center text-slate-900 ${active.unit === "av" ? "bg-blue-400" : "bg-slate-400"} font-semibold rounded-lg hover:cursor-pointer text-md px-2`}
+              >
+                Aviation
+              </span>
+              <span
+                onClick={() => {
+                  UpdateSetting("unit", "imp");
+                }}
+                className={`grid items-center justify-items-center text-slate-900 ${active.unit === "imp" ? "bg-blue-400" : "bg-slate-400"} font-semibold rounded-lg hover:cursor-pointer text-md px-2`}
+              >
+                Imperial
+              </span>
+              <span
+                onClick={() => {
+                  UpdateSetting("unit", "met");
+                }}
+                className={`grid items-center justify-items-center text-slate-900 ${active.unit === "met" ? "bg-blue-400" : "bg-slate-400"} font-semibold rounded-lg hover:cursor-pointer text-md px-2`}
+              >
+                Metric
+              </span>
+            </div>
           </div>
-        </div>
-        <div className="flex flex-col gap-2 items-center">
-          <p className="text-blue-300 text-lg font-semibold">Auto Refresh</p>
-          <div className="flex gap-2">
-            <span
-              onClick={() => {
-                setRefreshActive("off");
-                autoRefresh.current = "off";
-                onSetSettings((prev) => {
-                  return {
-                    unit: prev.unit,
-                    refresh: "off",
-                    dark: prev.dark,
-                    darkMode: prev.darkMode,
-                  };
-                });
-                localStorage.setItem("refresh", "off");
-              }}
-              className={`grid items-center justify-items-center text-slate-900 ${refreshActive === "off" ? "bg-blue-400" : "bg-slate-400"} font-semibold rounded-lg hover:cursor-pointer text-md px-2`}
-            >
-              Off
-            </span>
-            <span
-              onClick={() => {
-                setRefreshActive("on");
-                autoRefresh.current = "on";
-                onSetSettings((prev) => {
-                  return {
-                    unit: prev.unit,
-                    refresh: "on",
-                    dark: prev.dark,
-                    darkMode: prev.darkMode,
-                  };
-                });
-                localStorage.setItem("refresh", "on");
-              }}
-              className={`grid items-center justify-items-center text-slate-900 ${refreshActive === "on" ? "bg-blue-400" : "bg-slate-400"} font-semibold rounded-lg hover:cursor-pointer text-md px-2`}
-            >
-              On
-            </span>
+          <div className="flex gap-4 items-center">
+            <p className="text-blue-300 text-lg font-semibold">Auto Refresh</p>
+            <div className="flex gap-2">
+              <span
+                onClick={() => {
+                  UpdateSetting("refresh", "off");
+                  autoRefresh.current = "off";
+                }}
+                className={`grid items-center justify-items-center text-slate-900 ${active.refresh === "off" ? "bg-blue-400" : "bg-slate-400"} font-semibold rounded-lg hover:cursor-pointer text-md px-2`}
+              >
+                Off
+              </span>
+              <span
+                onClick={() => {
+                  UpdateSetting("refresh", "on");
+                  autoRefresh.current = "on";
+                }}
+                className={`grid items-center justify-items-center text-slate-900 ${active.refresh === "on" ? "bg-blue-400" : "bg-slate-400"} font-semibold rounded-lg hover:cursor-pointer text-md px-2`}
+              >
+                On
+              </span>
+            </div>
           </div>
-        </div>
-        <div className="flex flex-col gap-2 items-center">
-          <p className="text-blue-300 text-lg font-semibold">Dark Mode</p>
-          <div className="flex gap-2">
-            <span
-              onClick={() => {
-                setDarkActive("auto");
-                onSetSettings((prev) => {
-                  return {
-                    unit: prev.unit,
-                    refresh: prev.refresh,
-                    dark: prev.dark,
-                    darkMode: "auto",
-                  };
-                });
-                localStorage.setItem("darkMode", "auto");
-              }}
-              className={`grid items-center justify-items-center text-slate-900 ${darkActive === "auto" ? "bg-blue-400" : "bg-slate-400"} font-semibold rounded-lg hover:cursor-pointer text-md px-2`}
-            >
-              Auto
-            </span>
-            <span
-              onClick={() => {
-                setDarkActive("off");
-                onSetSettings((prev) => {
-                  return {
-                    unit: prev.unit,
-                    refresh: prev.refresh,
-                    dark: false,
-                    darkMode: "off",
-                  };
-                });
-                localStorage.setItem("dark", false);
-                localStorage.setItem("darkMode", "off");
-              }}
-              className={`grid items-center justify-items-center text-slate-900 ${darkActive === "off" ? "bg-blue-400" : "bg-slate-400"} font-semibold rounded-lg hover:cursor-pointer text-md px-2`}
-            >
-              Off
-            </span>
-            <span
-              onClick={() => {
-                setDarkActive("on");
-                onSetSettings((prev) => {
-                  return {
-                    unit: prev.unit,
-                    refresh: prev.refresh,
-                    dark: true,
-                    darkMode: "on",
-                  };
-                });
-                localStorage.setItem("dark", true);
-                localStorage.setItem("darkMode", "on");
-              }}
-              className={`grid items-center justify-items-center text-slate-900 ${darkActive === "on" ? "bg-blue-400" : "bg-slate-400"} font-semibold rounded-lg hover:cursor-pointer text-md px-2`}
-            >
-              On
-            </span>
+          <div className="flex gap-4 items-center">
+            <p className="text-blue-300 text-lg font-semibold">Dark Mode</p>
+            <div className="flex gap-2">
+              <span
+                onClick={() => {
+                  UpdateSetting("darkMode", "auto");
+                }}
+                className={`grid items-center justify-items-center text-slate-900 ${active.darkMode === "auto" ? "bg-blue-400" : "bg-slate-400"} font-semibold rounded-lg hover:cursor-pointer text-md px-2`}
+              >
+                Auto
+              </span>
+              <span
+                onClick={() => {
+                  UpdateSetting("darkMode", "off");
+
+                  UpdateSetting("dark", false);
+                }}
+                className={`grid items-center justify-items-center text-slate-900 ${active.darkMode === "off" ? "bg-blue-400" : "bg-slate-400"} font-semibold rounded-lg hover:cursor-pointer text-md px-2`}
+              >
+                Off
+              </span>
+              <span
+                onClick={() => {
+                  UpdateSetting("darkMode", "on");
+
+                  UpdateSetting("dark", true);
+                }}
+                className={`grid items-center justify-items-center text-slate-900 ${active.darkMode === "on" ? "bg-blue-400" : "bg-slate-400"} font-semibold rounded-lg hover:cursor-pointer text-md px-2`}
+              >
+                On
+              </span>
+            </div>
+          </div>
+          <div className="flex gap-4 items-center">
+            <p className="text-blue-300 text-lg font-semibold">Time</p>
+            <div className="flex gap-2">
+              <span
+                onClick={() => {
+                  UpdateSetting("time", "local");
+                }}
+                className={`grid items-center justify-items-center text-slate-900 ${active.time === "local" ? "bg-blue-400" : "bg-slate-400"} font-semibold rounded-lg hover:cursor-pointer text-md px-2`}
+              >
+                Local
+              </span>
+              <span
+                onClick={() => {
+                  UpdateSetting("time", "gmt");
+                }}
+                className={`grid items-center justify-items-center text-slate-900 ${active.time === "gmt" ? "bg-blue-400" : "bg-slate-400"} font-semibold rounded-lg hover:cursor-pointer text-md px-2`}
+              >
+                GMT
+              </span>
+            </div>
+          </div>
+          <div className="flex gap-4 items-center">
+            <p className="text-blue-300 text-lg font-semibold">Date</p>
+            <div className="flex gap-2">
+              <span
+                onClick={() => {
+                  UpdateSetting("date", "dow");
+                }}
+                className={`grid items-center justify-items-center text-slate-900 ${active.date === "dow" ? "bg-blue-400" : "bg-slate-400"} font-semibold rounded-lg hover:cursor-pointer text-md px-2`}
+              >
+                DoW
+              </span>
+              <span
+                onClick={() => {
+                  UpdateSetting("date", "date");
+                }}
+                className={`grid items-center justify-items-center text-slate-900 ${active.date === "date" ? "bg-blue-400" : "bg-slate-400"} font-semibold rounded-lg hover:cursor-pointer text-md px-2`}
+              >
+                MM/DD
+              </span>
+            </div>
           </div>
         </div>
       </div>

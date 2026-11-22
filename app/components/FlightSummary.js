@@ -4,7 +4,9 @@ import { ConvertWeather } from "../utils/ConvertWeather";
 import { StatusOrProgress } from "../utils/FlightFunctions";
 import { GetAirlineLogo } from "../utils/Database";
 import { Notify } from "../utils/Toast";
-import { ConvertTemp } from "../utils/UnitConversion";
+import { ConvertTemp, ConvertDist } from "../utils/UnitConversion";
+import { point } from "@turf/helpers";
+import distance from "@turf/distance";
 
 export default function FlightSummary({ data, weather, tz, unit }) {
   const pathRef = useRef(null);
@@ -12,6 +14,7 @@ export default function FlightSummary({ data, weather, tz, unit }) {
   const [symbols, setSymbols] = useState();
   const [progress, setProgress] = useState({ total: "--", rem: "--", pct: 0 });
   const [airline, setAirline] = useState({ name: "--", logo: null });
+  const [dist, setDist] = useState("--");
   const storedAirlines = useRef({});
 
   useEffect(() => {
@@ -71,6 +74,16 @@ export default function FlightSummary({ data, weather, tz, unit }) {
       pct: progData.pct,
       status: progData.status,
     });
+    const origin = point([
+      weather.origin.latest.info.longitude,
+      weather.origin.latest.info.latitude,
+    ]);
+    const destination = point([
+      weather.destination.latest.info.longitude,
+      weather.destination.latest.info.latitude,
+    ]);
+
+    setDist(distance(origin, destination, { units: "miles" }));
   }, [data, weather, tz]);
 
   if (data && (weather ? weather.origin || weather.destination : false)) {
@@ -78,8 +91,14 @@ export default function FlightSummary({ data, weather, tz, unit }) {
       <section
         className={`relative flex flex-col items-center justify-center h-[23vh] min-[768px]:h-[20vh] min-[1000px]:h-[28vh] lmd:h-[25vh]! min-[768px]:w-[51vw] min-[1000px]:w-[38vw] lmd:w-full! bg-linear-to-br from-slate-950 to-blue-950 rounded-xl p-2 border-2 border-solid border-blue-900 text-slate-300`}
       >
-        <p className={`absolute top-1 left-1 text-blue-400 text-xl`}>
+        <p className={`absolute top-1 left-1 text-blue-300 text-sm md:text-lg`}>
           {airline.name}
+        </p>
+        <p className="absolute bottom-1 left-1 text-blue-300">{`Distance: ${dist ? ConvertDist(unit, dist).toLocaleString() : "--"}${unit === "av" || unit === "imp" ? (unit === "imp" ? "mi" : "nm") : "km"}`}</p>
+        <p className="absolute bottom-1 right-1 text-blue-300">
+          {progress.status
+            ? `${progress.status} ${progress.rem}`
+            : `Arriving in ${progress.rem}`}
         </p>
         {airline.logo ? (
           <img
@@ -141,12 +160,8 @@ export default function FlightSummary({ data, weather, tz, unit }) {
               </p>
             </div>
             <div className="grid justify-items-center h-[25px] -mt-6 text-blue-300">
+              <p>Flight Duration</p>
               <p className="text-[27px]">{progress.total}</p>
-              <p className="text-[17px]">
-                {progress.status
-                  ? `${progress.status} ${progress.rem}`
-                  : `${progress.rem} left`}
-              </p>
             </div>
             <div className="grid justify-items-end">
               <p className="mr-4 text-3xl">

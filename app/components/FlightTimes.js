@@ -2,7 +2,7 @@ import { FaPlaneDeparture, FaPlaneArrival } from "react-icons/fa";
 import { StatusOrProgress } from "../utils/FlightFunctions";
 import { LuMoon, LuSunMedium } from "react-icons/lu";
 
-export default function FlightTimes({ data, tz, wx }) {
+export default function FlightTimes({ data, tz, wx, settings }) {
   if (!data || !tz || !wx) return;
   const timeData = StatusOrProgress(
     data,
@@ -13,6 +13,8 @@ export default function FlightTimes({ data, tz, wx }) {
     wx.origin.latest.info.longitude,
     wx.destination.latest.info.latitude,
     wx.destination.latest.info.longitude,
+    settings.time,
+    settings.date,
   );
 
   return (
@@ -53,7 +55,7 @@ export default function FlightTimes({ data, tz, wx }) {
                 className={`md:text-[30px] text-[24px] text-blue-400 shrink-0`}
               />
               <p className="text-3xl text-blue-300">{`${timeData.out_status.formatTime}`}</p>
-              <p className="text-slate-400 text-lg">{`Terminal ${
+              <p className="text-slate-400 text-xl">{`Terminal ${
                 data.dep_terminal ? data.dep_terminal : "--"
               }, Gate ${data.dep_gate ? data.dep_gate : "--"}`}</p>
             </div>
@@ -94,7 +96,7 @@ export default function FlightTimes({ data, tz, wx }) {
               className={`md:text-[30px] text-[24px] text-yellow-500 shrink-0`}
             />
             <p className="text-3xl text-blue-300">{`${timeData.in_status.formatTime}`}</p>
-            <p className="text-slate-400 text-lg">{`Terminal ${
+            <p className="text-slate-400 text-xl">{`Terminal ${
               data.arr_terminal ? data.arr_terminal : "--"
             }, Gate ${data.arr_gate ? data.arr_gate : "--"}`}</p>
           </div>

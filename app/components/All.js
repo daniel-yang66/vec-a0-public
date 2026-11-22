@@ -32,12 +32,7 @@ export default function All({ flightNo, route }) {
   const [userCoords, setUserCoords] = useState();
   const [worldFlights, setWorldFlights] = useState();
   const [loading, setLoading] = useState(false);
-  const [settings, setSettings] = useState({
-    unit: "av",
-    dark: false,
-    refresh: "off",
-    darkMode: "off",
-  });
+  const [settings, setSettings] = useState({});
   const [settingsClose, setSettingsClose] = useState(true);
   const [trigger, setTrigger] = useState(0);
   const [agentContext, setAgentContext] = useState();
@@ -77,6 +72,7 @@ export default function All({ flightNo, route }) {
       }
 
       const flights = await WorldFlights();
+
       setWorldFlights(flights);
     } catch {
       return;
@@ -190,15 +186,19 @@ export default function All({ flightNo, route }) {
       GetFlights();
     }
 
-    const savedUnit = localStorage.getItem("unit");
-    const savedRefresh = localStorage.getItem("refresh");
-    const savedDark = localStorage.getItem("dark");
-    const savedDarkMode = localStorage.getItem("darkMode");
+    const saved = JSON.parse(localStorage.getItem("settings")) || {};
+    const defaultSettings = {
+      unit: "av",
+      dark: false,
+      refresh: "off",
+      darkMode: "off",
+      time: "local",
+      date: "dow",
+    };
+
     setSettings({
-      unit: savedUnit ? savedUnit : "av",
-      refresh: savedRefresh ? savedRefresh : "off",
-      dark: savedDark === "true" ? true : false,
-      darkMode: savedDarkMode ? savedDarkMode : "auto",
+      ...defaultSettings,
+      ...saved,
     });
 
     const interval = setInterval(() => {
@@ -280,6 +280,7 @@ export default function All({ flightNo, route }) {
     const flights = worldFlights || [];
     return (
       <div className="items-center flex h-[calc(100svh-6rem)] w-full max-w-[1800px] flex-col gap-3 px-2">
+        <Gmt settings={settings} />
         <div className="grid shrink-0 justify-items-center gap-2 font-bold text-blue-300">
           <h1 className="text-[23px] md:text-[30px]">{`Good ${GetTimeOfDay()}`}</h1>
           <h2 className="text-[16px] md:text-[23px]">Welcome to VecA0</h2>
@@ -317,7 +318,7 @@ export default function All({ flightNo, route }) {
   } else if (existing.length > 0 || flight) {
     return (
       <div className="grid gap-[2vh] mx-auto w-fit items-center relative text-slate-300 font-semibold">
-        <Gmt />
+        <Gmt settings={settings} />
 
         <div
           className={`flex w-[50vw] md:hidden items-center justify-self-center h-6 bg-slate-500 rounded-md relative mb-2`}
@@ -378,12 +379,14 @@ export default function All({ flightNo, route }) {
                 data={flight}
                 tz={stationData ? stationData.tz : null}
                 wx={stationData ? stationData.weather : null}
+                settings={settings}
               />
             </div>
 
             <VecAgent context={agentContext} refresh={agentRefreshed} />
 
             <FlightDetails
+              settings={settings}
               unit={settings.unit}
               flight={flight}
               onSetDetails={setDetails}

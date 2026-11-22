@@ -27,12 +27,14 @@ export default async function RealTime(dep, arr, flightNo) {
       flightNo && flightNo[2] && /^[A-Za-z]+$/.test(flightNo[2])
         ? "flight_icao"
         : "flight_iata";
-    const res = await fetch(
+
+    const flightRes = await fetch(
       `https://airlabs.co/api/v9/flight?api_key=${process.env.AIR_KEY}&${type}=${flightNo}
 `,
     );
-    const flightData = await res.json();
-    flightInfo.push(flightData.response);
+    const flight = await flightRes.json();
+
+    flightInfo.push(flight.response);
   }
 
   return flightInfo;

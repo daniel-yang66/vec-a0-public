@@ -93,6 +93,8 @@ export function StatusOrProgress(
   oLon = null,
   dLat = null,
   dLon = null,
+  timeSet,
+  dateSet,
 ) {
   let out,
     outText,
@@ -122,24 +124,28 @@ export function StatusOrProgress(
   inText = inData.finalText;
 
   if (type === "status") {
-    const outDt = DateTime.fromISO(out, { zone: ogTz });
+    const outDt = DateTime.fromISO(out, {
+      zone: timeSet !== "gmt" ? ogTz : "UTC",
+    });
     outFormat = !isNaN(outDt.hour)
       ? `${String(outDt.hour).padStart(2, "0")}:${String(outDt.minute).padStart(
           2,
           "0",
-        )},${outDt.weekdayShort}`
+        )},${dateSet !== "date" ? outDt.weekdayShort : outDt.toFormat("MM/dd")}`
       : "--:-- ---";
 
     const outDayStatus = oLat
       ? DayStatus(outFormat.split(",")[0], oLat, oLon, ogTz)
       : null;
 
-    const inDt = DateTime.fromISO(inTime, { zone: dstTz });
+    const inDt = DateTime.fromISO(inTime, {
+      zone: timeSet !== "gmt" ? dstTz : "UTC",
+    });
     inFormat = !isNaN(inDt.hour)
       ? `${String(inDt.hour).padStart(2, "0")}:${String(inDt.minute).padStart(
           2,
           "0",
-        )},${inDt.weekdayShort}`
+        )},${dateSet !== "date" ? inDt.weekdayShort : inDt.toFormat("MM/dd")}`
       : "--:-- ---";
     const inDayStatus = dLat
       ? DayStatus(inFormat.split(",")[0], dLat, dLon, dstTz)

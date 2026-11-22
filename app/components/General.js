@@ -11,7 +11,7 @@ import { IoMdTime } from "react-icons/io";
 import { TbArrowsRandom } from "react-icons/tb";
 const geomagnetism = require("geomagnetism");
 
-export default function General({ stationData, unit, targetTime }) {
+export default function General({ stationData, unit, targetTime, settings }) {
   const [wxSummary, setWxSummary] = useState();
   const [magVar, setMagVar] = useState();
   const [wxType, setWxType] = useState("now");
@@ -49,18 +49,24 @@ export default function General({ stationData, unit, targetTime }) {
     if (!stationData || !stationData.tz) return;
     const interval = setInterval(() => {
       setTime(
-        DateTime.now().setZone(stationData.tz).toFormat("HH:mm ccc, 'GMT' Z"),
+        DateTime.now()
+          .setZone(stationData.tz)
+          .toFormat(
+            settings.date !== "date"
+              ? "HH:mm ccc, 'GMT' Z"
+              : "HH:mm MM/dd, 'GMT' Z",
+          ),
       );
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [stationData]);
+  }, [stationData, settings]);
 
   if (stationData && wxSummary) {
     return (
       <div className="w-full h-[86%] md:w-[70%] md:h-full font-semibold text-slate-300 text-md">
         <section className="mb-4">
-          <h3 className="text-blue-300 text-md font-bold mb-2">Time</h3>
+          <h3 className="text-blue-300 text-md font-bold mb-2">Local Time</h3>
           <div className="flex gap-2 items-center">
             <div className="h-8 p-2 rounded-lg flex gap-2 items-center justify-center bg-blue-900">
               <IoMdTime className="text-[20px] text-blue-300" />
@@ -178,6 +184,7 @@ export default function General({ stationData, unit, targetTime }) {
                     ></span>
                     <p className="text-sm">{stationData.wx.flight_rules}</p>
                   </div>
+
                   <p>{`${(unit === "imp" || unit === "av" || wxSummary.summary.ceiling === "--" ? wxSummary.summary.ceiling : Number(wxSummary.summary.ceiling.replace(",", "")) * 0.3048).toLocaleString()} ${unit === "imp" || unit === "av" ? "ft" : "m"} / ${ConvertVis(stationData.wx.visibility.value, stationData.wx.units.visibility, unit)} ${unit === "met" ? "km" : "sm"}`}</p>
                 </div>
                 <div className="relative h-14 w-full px-2 rounded-lg flex items-end bg-blue-900 overflow-auto">
@@ -224,13 +231,13 @@ export default function General({ stationData, unit, targetTime }) {
               </div>
             </>
           ) : (
-            <div className="flex gap-4 overflow-auto w-[96%]">
+            <div className="flex gap-4 overflow-auto w-[96%] p-2">
               {stationData.fcast.forecast.map((period, ind) => {
                 let ws;
                 let wg;
                 let wd;
-                let clouds;
-                let codes;
+                let clouds = [];
+                let codes = [];
                 let vis;
 
                 if (!period.wind_speed) {
@@ -303,24 +310,24 @@ export default function General({ stationData, unit, targetTime }) {
                   ind === 0
                     ? stationData.fcast.start_time.dt
                     : period.start_time.dt,
-                  { zone: stationData.tz },
+                  { zone: settings.time !== "gmt" ? stationData.tz : "UTC" },
                 );
                 const end = DateTime.fromISO(
                   ind === 0
                     ? stationData.fcast.end_time.dt
                     : period.end_time.dt,
                   {
-                    zone: stationData.tz,
+                    zone: settings.time !== "gmt" ? stationData.tz : "UTC",
                   },
                 );
 
                 let border = false;
                 if (
                   DateTime.fromISO(targetTime, {
-                    zone: stationData.tz,
+                    zone: settings.time !== "gmt" ? stationData.tz : "UTC",
                   }) >= start &&
                   DateTime.fromISO(targetTime, {
-                    zone: stationData.tz,
+                    zone: settings.time !== "gmt" ? stationData.tz : "UTC",
                   }) <= end
                 ) {
                   border = true;
@@ -348,7 +355,9 @@ export default function General({ stationData, unit, targetTime }) {
                             start.hour,
                           ).padStart(2, "0")}`}</h3>
                           <h4 className="text-slate-300 text-sm">{`${
-                            start.weekdayShort
+                            settings.date !== "date"
+                              ? start.weekdayShort
+                              : start.toFormat("MM/dd")
                           }`}</h4>
                         </div>
                         -
@@ -357,7 +366,9 @@ export default function General({ stationData, unit, targetTime }) {
                             end.hour,
                           ).padStart(2, "0")}`}</h3>
                           <h4 className="text-slate-300 text-sm">{`${
-                            end.weekdayShort
+                            settings.date !== "date"
+                              ? end.weekdayShort
+                              : end.toFormat("MM/dd")
                           }`}</h4>
                         </div>
                       </div>
