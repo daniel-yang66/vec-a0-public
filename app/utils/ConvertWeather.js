@@ -46,6 +46,7 @@ export function ConvertWeather(clouds, codes, info, tz, time) {
   let ceiling = "--";
 
   let condition = "Fair";
+  let conditions = [];
   let symbol = night ? (
     <WiNightClear className="text-[56px] text-blue-400" />
   ) : (
@@ -68,7 +69,7 @@ export function ConvertWeather(clouds, codes, info, tz, time) {
       if (cloud.type === "SCT" || cloud.type === "FEW") {
         condition = "Fair";
         symbol = night ? (
-          <WiNightAltPartlyCloudy className="text-[56px] text-blue-400" />
+          <WiNightAltPartlyCloudy className="text-[56px] text-blue-400 shrink-0" />
         ) : (
           <WiDaySunnyOvercast className="text-[56px] text-blue-400" />
         );
@@ -87,12 +88,12 @@ export function ConvertWeather(clouds, codes, info, tz, time) {
   } else {
     if (codes && codes.length > 0) {
       codes.forEach((code) => {
+        conditions.push(code.value);
         if (
           code.repr.includes("RA") ||
           code.repr.includes("DZ") ||
           code.repr.includes("SH")
         ) {
-          condition = code.value;
           symbol = night ? (
             <WiNightRain className="text-[56px] text-blue-400" />
           ) : (
@@ -106,7 +107,6 @@ export function ConvertWeather(clouds, codes, info, tz, time) {
           code.repr.includes("IC") ||
           code.repr.includes("PL")
         ) {
-          condition = code.value;
           symbol = night ? (
             <WiNightSnow className="text-[56px] text-blue-400" />
           ) : (
@@ -120,14 +120,12 @@ export function ConvertWeather(clouds, codes, info, tz, time) {
           code.repr.includes("SA") ||
           code.repr.includes("DU")
         ) {
-          condition = code.value;
           symbol = night ? (
             <WiNightFog className="text-[56px] text-blue-400" />
           ) : (
             <WiDayFog className="text-[56px] text-blue-400" />
           );
         } else if (code.repr.includes("TS")) {
-          condition = code.value;
           symbol = night ? (
             <WiNightThunderstorm className="text-[56px] text-blue-400" />
           ) : (
@@ -137,6 +135,7 @@ export function ConvertWeather(clouds, codes, info, tz, time) {
       });
     }
   }
+  condition = conditions.length > 0 ? conditions.join("/") : condition;
   return {
     ceiling: ceiling,
     symbol: symbol,
