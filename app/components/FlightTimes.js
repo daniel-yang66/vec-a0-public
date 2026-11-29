@@ -25,7 +25,7 @@ export default function FlightTimes({ data, tz, wx, settings }) {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span
-              className={`w-4 h-4 flex-none rounded-full ${timeData.out_status.color}`}
+              className={`w-[10px] h-[10px] flex-none rounded-full ${timeData.out_status.color}`}
             ></span>
             <h3 className="text-slate-300 text-lg">
               Departure{" - "}
@@ -67,7 +67,7 @@ export default function FlightTimes({ data, tz, wx, settings }) {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span
-              className={`w-4 h-4 flex-none rounded-full ${timeData.in_status.color}`}
+              className={`w-[10px] h-[10px] flex-none rounded-full ${timeData.in_status.color}`}
             ></span>
             <h3 className="text-slate-300 text-lg">
               Arrival{" - "}
