@@ -355,12 +355,19 @@ export default function FlightDetails({
                   airport === "dep"
                     ? {
                         wx: stationData.weather.origin.latest,
+                        fcast: stationData.weather.origin.forecast,
                         tz: stationData.tz.origin,
                       }
                     : {
                         wx: stationData.weather.destination.latest,
+                        fcast: stationData.weather.destination.forecast,
                         tz: stationData.tz.destination,
                       }
+                }
+                targetTime={
+                  airport === "dep"
+                    ? String(flight.dep_time_utc).replace(" ", "T") + ":00Z"
+                    : String(flight.arr_time_utc).replace(" ", "T") + ":00Z"
                 }
                 runways={
                   airport === "dep" ? runways.origin : runways.destination
