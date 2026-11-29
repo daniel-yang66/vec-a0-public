@@ -54,7 +54,7 @@ export default function General({ stationData, unit, targetTime, settings }) {
         DateTime.now()
           .setZone(stationData.tz)
           .toFormat(
-            settings.date !== "date" ? "HH:mm ccc, 'GMT' Z" : "HH:mm MM/dd | Z",
+            settings.date !== "date" ? "HH:mm ccc | Z" : "HH:mm MM/dd | Z",
           ),
       );
     }, 1000);
