@@ -34,9 +34,20 @@ export default function Runways({ info, runways, unit, targetTime }) {
     mapboxgl.accessToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
     map.current = new mapboxgl.Map({
       container: mapContainer.current,
-      style: "mapbox://styles/mapbox/dark-v11",
+      style: "mapbox://styles/mapbox/standard",
+      config: {
+        basemap: {
+          lightPreset: "night",
+          theme: "monochrome",
+          showRoadLabels: false,
+          showTransitLabels: false,
+          showPedestrianRoads: false,
+          colorAdminBoundaries: "#276ef5",
+          showPointOfInterestLabels: false,
+        },
+      },
       projection: "globe",
-      center: [-114, 33],
+      center: [-165, 33],
       zoom: 1.4,
       attributionControl: true,
     });
@@ -130,6 +141,7 @@ export default function Runways({ info, runways, unit, targetTime }) {
           },
           paint: {
             "line-color": "lightskyblue",
+            "line-emissive-strength": 1,
             "line-width": 4,
           },
         });

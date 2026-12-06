@@ -1,5 +1,5 @@
 export function ConvertSpeed(unit, spd) {
-  if (spd === "--" || !spd) return "--";
+  if (spd === "--" || spd == null) return "--";
   return unit === "av" || unit === "imp"
     ? unit === "imp"
       ? Math.round(spd * 1.15)
@@ -8,14 +8,14 @@ export function ConvertSpeed(unit, spd) {
 }
 
 export function ConvertAlt(unit, val, type = "default") {
-  if (val === "--" || !val) return "--";
+  if (val === "--" || val == null) return "--";
   return unit === "imp" || unit === "av"
     ? Math.round(type === "default" ? val * 100 : val)
     : Math.round(type === "default" ? val * 30.48 : val * 0.3048);
 }
 
 export function ConvertDist(unit, val) {
-  if (val === "--" || !val) return "--";
+  if (val === "--" || val == null) return "--";
   return unit === "imp" || unit === "av"
     ? unit === "imp"
       ? Math.round(val)
@@ -24,7 +24,7 @@ export function ConvertDist(unit, val) {
 }
 
 export function ConvertVis(vis, vUnit, unit) {
-  if (vis === "--" || !vis) return "--";
+  if (vis === "--" || vis == null) return "--";
   if (vis === 9999) {
     vis = 9999;
   } else if ((vUnit === "km") & (unit === "imp" || unit === "av")) {
@@ -41,7 +41,7 @@ export function ConvertVis(vis, vUnit, unit) {
 }
 
 export function ConvertTemp(unit, temp, type = "default") {
-  if (temp === "--" || !temp) return "--";
+  if (temp === "--" || temp == null) return "--";
   if (type === "default") {
     return unit === "met" || unit === "av"
       ? temp

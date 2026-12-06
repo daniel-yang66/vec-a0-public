@@ -179,11 +179,13 @@ export default memo(function Map({
     map.current.addLayer({
       id: `${type}${i}`,
       type: "fill",
+      slot: "top",
       source: `${type}${i}`,
       layout: {},
       paint: {
         "fill-color": color,
         "fill-opacity": 0.5,
+        "fill-emissive-strength": 1,
       },
     });
   }
@@ -212,7 +214,17 @@ export default memo(function Map({
     mapboxgl.accessToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
     map.current = new mapboxgl.Map({
       container: mapContainer.current,
-      style: "mapbox://styles/mapbox/dark-v11",
+      style: "mapbox://styles/mapbox/standard-satellite",
+      config: {
+        basemap: {
+          lightPreset: "dusk",
+          showRoadLabels: false,
+          showTransitLabels: false,
+          colorAdminBoundaries: "#276ef5",
+          showPointOfInterestLabels: false,
+          showRoadsAndTransit: false,
+        },
+      },
       projection: "globe",
       center: [-165, 33],
       zoom: 1.4,
@@ -246,6 +258,7 @@ export default memo(function Map({
         map.current.addLayer({
           id: "daynight",
           type: "fill",
+          slot: "top",
           source: {
             type: "geojson",
             data: geoJSON,
@@ -254,6 +267,7 @@ export default memo(function Map({
           paint: {
             "fill-color": "#000",
             "fill-opacity": 0.5,
+            "fill-emissive-strength": 1,
           },
         });
 
@@ -305,9 +319,11 @@ export default memo(function Map({
         map.current.addLayer({
           id: "radar",
           type: "raster",
+          slot: "top",
           source: "radar",
           paint: {
             "raster-opacity": 0.6,
+            "raster-emissive-strength": 1,
           },
         });
       }
@@ -344,9 +360,11 @@ export default memo(function Map({
         map.current.addLayer({
           id: "clouds",
           type: "raster",
+          slot: "top",
           source: "clouds",
           paint: {
             "raster-opacity": 0.4,
+            "raster-emissive-strength": 1,
           },
         });
       }
@@ -1027,6 +1045,7 @@ export default memo(function Map({
       map.current.addLayer({
         id: "route1",
         type: "line",
+        slot: "top",
         source: "route1",
         layout: {
           "line-join": "round",
@@ -1035,6 +1054,7 @@ export default memo(function Map({
         paint: {
           "line-color": "green",
           "line-width": 3,
+          "line-emissive-strength": 1,
         },
       });
 
@@ -1045,6 +1065,7 @@ export default memo(function Map({
       map.current.addLayer({
         id: "route2",
         type: "line",
+        slot: "top",
         source: "route2",
         layout: {
           "line-join": "round",
@@ -1054,6 +1075,7 @@ export default memo(function Map({
           "line-color": "rgb(191, 191, 246)",
           "line-width": 3,
           "line-dasharray": [3, 2],
+          "line-emissive-strength": 1,
         },
       });
     }
@@ -1104,13 +1126,21 @@ export default memo(function Map({
             "wind-mid",
             "wind-high-mid",
             "wind-high",
-          ].map((item, i) => {
-            if (!map.current.hasImage(item)) {
-              map.current.loadImage(`/${item}.png`, (error, image) => {
-                map.current.addImage(item, image);
-              });
-            }
-          }),
+          ].map(
+            (item) =>
+              new Promise((resolve) => {
+                if (map.current.hasImage(item)) {
+                  resolve();
+                  return;
+                }
+                map.current.loadImage(`/${item}.png`, (error, image) => {
+                  if (!error && image && !map.current.hasImage(item)) {
+                    map.current.addImage(item, image);
+                  }
+                  resolve();
+                });
+              }),
+          ),
         );
         map.current.addSource("winds", {
           type: "geojson",
@@ -1119,6 +1149,7 @@ export default memo(function Map({
         map.current.addLayer({
           id: "winds",
           type: "symbol",
+          slot: "top",
           source: "winds",
           layout: {
             "icon-image": ["get", "img"],
@@ -1130,6 +1161,8 @@ export default memo(function Map({
           },
           paint: {
             "text-color": "lightskyblue",
+            "icon-emissive-strength": 1,
+            "text-emissive-strength": 1,
           },
         });
       }

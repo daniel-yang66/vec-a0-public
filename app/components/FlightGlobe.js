@@ -134,10 +134,19 @@ export default function GlobeMap({ flights, unit }) {
     mapboxgl.accessToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
     const map = new mapboxgl.Map({
       container: containerRef.current,
-      style: "mapbox://styles/mapbox/satellite-streets-v12",
+      style: "mapbox://styles/mapbox/standard-satellite",
+      config: {
+        basemap: {
+          lightPreset: "night",
+          showRoadLabels: false,
+          colorAdminBoundaries: "#276ef5",
+          showPointOfInterestLabels: false,
+          showRoadsAndTransit: false,
+        },
+      },
       projection: "globe",
-      center: [-114, 33],
-      zoom: 1.5,
+      center: [-165, 33],
+      zoom: 1.4,
       attributionControl: true,
     });
     mapRef.current = map;

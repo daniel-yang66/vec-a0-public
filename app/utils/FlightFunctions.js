@@ -45,18 +45,25 @@ function DayStatus(time, lat, lon, tz) {
 }
 
 export function FormatTimeDiff(seconds) {
+  if (typeof seconds !== "number" || !Number.isFinite(seconds)) {
+    return {
+      time: "---m",
+      sign: "",
+    };
+  }
+
   if (seconds > 3600 || seconds < -3600) {
-    const hours =
-      seconds >= 0 ? Math.floor(seconds / 3600) : Math.ceil(seconds / 3600);
-    const remainder = Math.floor((seconds - hours * 3600) / 60);
+    const hours = Math.trunc(seconds / 3600);
+    const remainder = Math.trunc((seconds - hours * 3600) / 60);
 
     return {
-      time: `${hours ? hours : "--"}h ${remainder ? Math.abs(remainder) : "--"}m`,
+      time: `${hours}h ${Math.abs(remainder)}m`,
       sign: seconds > 0 ? "+" : "",
     };
   } else {
+    const mins = Math.trunc(seconds / 60);
     return {
-      time: `${Math.floor(seconds / 60) || Math.floor(seconds / 60) === 0 ? Math.floor(seconds / 60) : "---"}m`,
+      time: `${mins}m`,
       sign: seconds > 0 ? "+" : "",
     };
   }
@@ -203,15 +210,26 @@ export function StatusOrProgress(
       },
     };
   } else {
-    let timeTotal =
-      DateTime.fromISO(inTime, { zone: "UTC" }).toSeconds() -
-      DateTime.fromISO(out, { zone: "UTC" }).toSeconds();
+    const formatDuration = (secs) => {
+      if (!Number.isFinite(secs)) return "--";
+      if (secs <= 0) return "0h 0m";
+      const hours = Math.floor(secs / 3600);
+      const mins = Math.floor((secs - hours * 3600) / 60);
+      return `${hours}h ${mins}m`;
+    };
 
-    let timeRemaining =
-      DateTime.fromISO(inTime, { zone: "UTC" }).toSeconds() -
-      DateTime.now().toSeconds();
+    const now = DateTime.now().toSeconds();
+    const inSecs = inTime
+      ? DateTime.fromISO(inTime, { zone: "UTC" }).toSeconds()
+      : NaN;
+    const outSecs = out
+      ? DateTime.fromISO(out, { zone: "UTC" }).toSeconds()
+      : NaN;
 
+    const rawTotal = inSecs - outSecs;
+    let rawRemaining = inSecs - now;
     let status = null;
+
     const timeDep = TimeType(
       flight.dep_actual_utc,
       flight.dep_estimated_utc,
@@ -220,42 +238,30 @@ export function StatusOrProgress(
 
     if (
       (flight.dep_estimated_utc || flight.dep_time_utc) &&
-      DateTime.fromISO(timeDep.finalTime, { zone: "UTC" }).toSeconds() -
-        DateTime.now().toSeconds() >
-        0
+      timeDep?.finalTime
     ) {
-      timeRemaining =
-        DateTime.fromISO(timeDep.finalTime, { zone: "UTC" }).toSeconds() -
-        DateTime.now().toSeconds();
-      status = "Departs in";
+      const depSecs = DateTime.fromISO(timeDep.finalTime, {
+        zone: "UTC",
+      }).toSeconds();
+      if (Number.isFinite(depSecs) && depSecs - now > 0) {
+        rawRemaining = depSecs - now;
+        status = "Departs in";
+      }
     }
 
-    const pct = Math.min(
-      100,
-      Math.max(0, Math.round((1 - timeRemaining / timeTotal) * 100)),
-    );
-
-    timeTotal = timeTotal
-      ? timeTotal >= 0
-        ? `${Math.floor(timeTotal / 3600)}h ${Math.floor(
-            (timeTotal - Math.floor(timeTotal / 3600) * 3600) / 60,
-          )}m`
-        : "0m"
-      : "--";
-
-    timeRemaining = timeRemaining
-      ? timeRemaining >= 0
-        ? `${Math.floor(timeRemaining / 3600)}h ${Math.floor(
-            (timeRemaining - Math.floor(timeRemaining / 3600) * 3600) / 60,
-          )}m`
-        : "0m"
-      : "--";
+    const pct =
+      status === "Departs in" || !Number.isFinite(rawTotal) || rawTotal <= 0
+        ? 0
+        : Math.min(
+            100,
+            Math.max(0, Math.round((1 - rawRemaining / rawTotal) * 100)),
+          );
 
     return {
-      total: timeTotal,
-      remaining: timeRemaining,
-      pct: pct,
-      status: status,
+      total: formatDuration(rawTotal),
+      remaining: formatDuration(rawRemaining),
+      pct,
+      status,
     };
   }
 }
