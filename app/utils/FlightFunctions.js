@@ -72,12 +72,12 @@ export function FormatTimeDiff(seconds) {
 function StatusColor(time, schTime) {
   let color = "bg-slate-400";
   if (
-    time.toSeconds() - DateTime.fromISO(schTime, { zone: "UTC" }).toSeconds() <=
+    time.toSeconds() - DateTime.fromISO(schTime, { zone: "UTC" }).toSeconds() <
     60
   ) {
     color = "bg-green-400";
   } else if (
-    time.toSeconds() - DateTime.fromISO(schTime, { zone: "UTC" }).toSeconds() >
+    time.toSeconds() - DateTime.fromISO(schTime, { zone: "UTC" }).toSeconds() >=
     60
   ) {
     color = "bg-orange-400";
