@@ -35,8 +35,6 @@ export default async function TurbComponents(
       Accept: "application/json",
     },
     body: JSON.stringify(payload),
-    cache: "force-cache",
-    next: { revalidate: 1200 },
   });
 
   const data = await res.json();

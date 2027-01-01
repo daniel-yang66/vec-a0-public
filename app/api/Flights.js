@@ -7,7 +7,7 @@ export default async function RealTime(dep, arr, flightNo) {
   if (!flightNo) {
     const res1 = await fetch(
       `https://airlabs.co/api/v9/flights?api_key=${process.env.AIR_KEY}&dep_icao=${dep}&arr_icao=${arr}`,
-      { next: { revalidate: 60 } },
+      { next: { revalidate: 30 } },
     );
 
     data = await res1.json();
@@ -18,7 +18,7 @@ export default async function RealTime(dep, arr, flightNo) {
         const res2 = await fetch(
           `https://airlabs.co/api/v9/flight?api_key=${process.env.AIR_KEY}&flight_icao=${flt}
     `,
-          { next: { revalidate: 60 } },
+          { next: { revalidate: 30 } },
         );
         const flightData = await res2.json();
         return flightData.response;
@@ -33,7 +33,7 @@ export default async function RealTime(dep, arr, flightNo) {
     const flightRes = await fetch(
       `https://airlabs.co/api/v9/flight?api_key=${process.env.AIR_KEY}&${type}=${flightNo}
 `,
-      { next: { revalidate: 60 } },
+      { next: { revalidate: 30 } },
     );
     const flight = await flightRes.json();
 

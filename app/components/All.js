@@ -40,9 +40,7 @@ export default function All({ flightNo, route }) {
   const autoRefresh = useRef(false);
   const [agentRefreshed, setAgentRefreshed] = useState("0");
   const lastAgentRefresh = useRef(Date.now());
-  const lastStationRefresh = useRef(Date.now());
   const loadingTracker = useRef(0);
-  const stationRef = useRef({});
   const refreshTracker = useRef(0);
   const prevFlightNum = useRef();
 
@@ -81,24 +79,9 @@ export default function All({ flightNo, route }) {
     }
   }
   async function GetStationWeather(airport) {
-    if (
-      Object.hasOwn(stationRef.current, airport) &&
-      (Date.now() - lastStationRefresh.current) / 60000 < 10
-    ) {
-      return stationRef.current[airport].weather;
-    }
     // console.log("hellostation");
     const stationInfo = await AirportWeather(airport);
-    const name = stationInfo.latest.info.city;
-    const tz = tz_lookup(
-      stationInfo.latest.info.latitude,
-      stationInfo.latest.info.longitude,
-    );
-    stationRef.current[airport] = {
-      name: name,
-      tz: tz,
-      weather: stationInfo,
-    };
+
     return stationInfo;
   }
   async function RetrieveStationData(data) {

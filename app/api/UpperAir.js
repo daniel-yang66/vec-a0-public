@@ -22,8 +22,6 @@ export default async function WindsAloft(coords, alt, start, end) {
       Accept: "application/json",
     },
     body: JSON.stringify(payload),
-    cache: "force-cache",
-    next: { revalidate: 1200 },
   });
 
   const windData = await res.json();
