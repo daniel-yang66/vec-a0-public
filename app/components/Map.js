@@ -19,16 +19,15 @@ import { FormatTimeDiff } from "../utils/FlightFunctions";
 import { ConvertWind } from "../utils/ConvertWeather";
 import { loadUsBundledAirspace } from "@squawk/airspace-data/browser";
 import { createAirspaceResolver } from "@squawk/airspace/browser";
-import "../globals.css";
 import { Notify } from "../utils/Toast";
 import { AircraftType } from "../utils/General";
+import TurbComponents from "../api/TurbComponents";
+import { PreProcessWaypoints, ProcessTurbComp } from "../utils/ProcessTurbComp";
+import "../globals.css";
 
 export default memo(function Map({
   flight,
-  details,
   airports,
-  onSetDetails,
-  onSetType,
   unit,
   flightNo,
   route,
@@ -41,7 +40,7 @@ export default memo(function Map({
   const sigCounter = useRef(0);
   const airspMarkers = useRef([]);
   const [radar, setRadar] = useState("off");
-  const [clouds, setClouds] = useState("off");
+  const [turb, setTurb] = useState("off");
   const [advType, setAdvType] = useState();
   const [expand, setExpand] = useState(false);
   const [done, setDone] = useState(false);
@@ -50,8 +49,8 @@ export default memo(function Map({
   const [airspace, setAirspace] = useState();
   const [pirep, setPireps] = useState();
   const [showWind, setShowWind] = useState("off");
-  const [lead, setLead] = useState(0);
   const [winds, setWinds] = useState({ data: null, alt: null });
+  const [turbComp, setTurbComp] = useState({ data: null, alt: null });
   const [refreshWeather, setRefreshWeather] = useState(false);
   const lastFlightId = useRef(null);
   const lastWeatherRefresh = useRef(Date.now());
@@ -60,6 +59,7 @@ export default memo(function Map({
   const windStart = useRef();
   const refreshTrackerInternal = useRef(0);
   const isWeatherRefresh = useRef(false);
+  const storedTurb = useRef([]);
 
   async function RetrieveAirSig() {
     const aSigData = await AirSig();
@@ -111,6 +111,35 @@ export default memo(function Map({
       }),
     };
   }
+  function BuildTurbGeo(turb) {
+    return {
+      type: "FeatureCollection",
+      features: turb.map((item) => {
+        let icon;
+        if (item.severity === "Severe") {
+          icon = "turb-hi";
+        } else if (item.severity === "Moderate") {
+          icon = "turb-mid";
+        } else if (item.severity === "Light") {
+          icon = "turb-lo";
+        } else {
+          icon = "turb-smooth";
+        }
+
+        return {
+          type: "Feature",
+          geometry: {
+            type: "Point",
+            coordinates: [item.lon, item.lat],
+          },
+          properties: {
+            img: icon,
+            vvel: item.vvel,
+          },
+        };
+      }),
+    };
+  }
 
   async function GetWindsAloft(coordLst, alt, ft, id, start, end) {
     try {
@@ -126,6 +155,41 @@ export default memo(function Map({
         { id: id, data: windData, alt: alt, ft: ft, time: Date.now() },
       ];
       setWinds({ data: windData, alt: alt, ft: ft });
+    } catch {
+      return null;
+    }
+  }
+
+  async function GetTurbComp(coordLst, alt1, alt2, alt3, ft, id, start, end) {
+    try {
+      if (id !== currentFlightId.current) return;
+
+      const processedCoords = PreProcessWaypoints(coordLst);
+
+      const turbRaw = await TurbComponents(
+        processedCoords.qry,
+        alt1,
+        alt2,
+        alt3,
+        start,
+        end,
+      );
+      const turbFinal = ProcessTurbComp(
+        coordLst,
+        turbRaw,
+        processedCoords.rt,
+        alt1,
+        alt2,
+        alt3,
+      );
+
+      if (id !== currentFlightId.current) return;
+
+      storedTurb.current = [
+        ...storedTurb.current.filter((item) => item.id !== id),
+        { id: id, data: turbFinal, alt: alt1, ft: ft, time: Date.now() },
+      ];
+      setTurbComp({ data: turbFinal, alt: alt1, ft: ft });
     } catch {
       return null;
     }
@@ -328,48 +392,7 @@ export default memo(function Map({
         });
       }
     }
-  }, [radar, refreshWeather]);
-
-  useEffect(() => {
-    if (!done) return;
-
-    if (map.current.getLayer("clouds") && !isWeatherRefresh.current) {
-      const visibility = map.current.getLayoutProperty("clouds", "visibility");
-
-      map.current.setLayoutProperty(
-        "clouds",
-        "visibility",
-        visibility === "visible" || clouds === "off" ? "none" : "visible",
-      );
-    } else {
-      if (clouds === "on") {
-        if (map.current.getLayer("clouds")) {
-          map.current.removeLayer("clouds");
-          map.current.removeSource("clouds");
-        }
-        map.current.addSource("clouds", {
-          type: "raster",
-          tiles: [
-            `https://maps.visualcrossing.com/VisualCrossingWebServices/rest/api/v1/map/tile/cloudcover/{z}/{x}/{y}.webp?apikey=${process.env.NEXT_PUBLIC_VISUAL_CROSSING_KEY}&time=latest&source=gfs`,
-          ],
-          tileSize: 256,
-          attribution:
-            '<a href="https://www.visualcrossing.com/">&copy; Visual Crossing</a>',
-        });
-
-        map.current.addLayer({
-          id: "clouds",
-          type: "raster",
-          slot: "top",
-          source: "clouds",
-          paint: {
-            "raster-opacity": 0.4,
-            "raster-emissive-strength": 1,
-          },
-        });
-      }
-    }
-  }, [clouds, refreshWeather]);
+  }, [radar, refreshWeather, done]);
 
   useEffect(() => {
     if (flight) {
@@ -386,8 +409,10 @@ export default memo(function Map({
 
     currentFlightId.current = flight.flight_icao;
     setWinds({ data: null, alt: null });
+    setTurbComp({ data: null, alt: null });
 
     let newWinds = [];
+    let newTurb = [];
     let refresh = false;
     if (refreshTrackerInternal.current !== refreshTracker.current) {
       refresh = true;
@@ -406,10 +431,27 @@ export default memo(function Map({
         }
       });
     }
+    if (storedTurb.current.length > 0) {
+      newTurb = storedTurb.current.filter((item, i) => {
+        if (refresh) {
+          return (
+            item.id === flight.flight_icao &&
+            (Date.now() - item.time) / 60000 < 10
+          );
+        } else {
+          return item.id === flight.flight_icao;
+        }
+      });
+    }
     if (!flight.lng || !flight.lat) {
       Notify("Position info unavailable", "err");
     }
-    if (newWinds.length === 0 && flight.alt && flight.lng && flight.lat) {
+    if (
+      (newWinds.length === 0 || newTurb.length === 0) &&
+      flight.alt &&
+      flight.lng &&
+      flight.lat
+    ) {
       let windsAloftCoords = [];
       const originPoint = point([flight.lng, flight.lat]);
       const destPoint = point([
@@ -417,7 +459,7 @@ export default memo(function Map({
         airports.destination.latest.info.latitude,
       ]);
       const line = greatCircle(originPoint, destPoint, {
-        npoints: 200,
+        npoints: 160,
       });
       coordAll(line).forEach((coord) => {
         windsAloftCoords.push({
@@ -432,27 +474,42 @@ export default memo(function Map({
         "0",
       )}:00:00Z`;
       windStart.current = startFormat;
-      const end = `${utcNow.plus({ hours: 13 }).toISODate()}T${String(
-        utcNow.plus({ hours: 13 }).hour,
+      const end = `${utcNow.plus({ hours: 1 }).toISODate()}T${String(
+        utcNow.plus({ hours: 1 }).hour,
       ).padStart(2, "0")}:00:00Z`;
 
       const matchWindAlt = ConvertMb(flight.alt * 3.28);
-
-      GetWindsAloft(
-        windsAloftCoords,
-        matchWindAlt.mb,
-        matchWindAlt.ft,
-        flight.flight_icao,
-        startFormat,
-        end,
-      );
+      if (newWinds.length === 0) {
+        GetWindsAloft(
+          windsAloftCoords,
+          matchWindAlt.mb,
+          matchWindAlt.ft,
+          flight.flight_icao,
+          startFormat,
+          end,
+        );
+      }
+      if (newTurb.length === 0) {
+        GetTurbComp(
+          windsAloftCoords,
+          matchWindAlt.mb,
+          matchWindAlt.mbLow,
+          matchWindAlt.mbHigh,
+          matchWindAlt.ft,
+          flight.flight_icao,
+          startFormat,
+          end,
+        );
+      }
     } else {
       setWinds(newWinds[0] ? newWinds[0] : { data: null, alt: null });
+      setTurbComp(newTurb[0] ? newTurb[0] : { data: null, alt: null });
     }
   }, [flight]);
 
   useEffect(() => {
     storedWinds.current = [];
+    storedTurb.current = [];
   }, [flightNo, route]);
 
   useEffect(() => {
@@ -1105,14 +1162,6 @@ export default memo(function Map({
     }
 
     const altitude = winds.alt;
-    const filteredWinds = winds.data.filter((item, i) => {
-      const diff = Math.round(
-        (DateTime.fromISO(item.forecasted_time).toSeconds() -
-          DateTime.fromISO(windStart.current).toSeconds()) /
-          3600,
-      );
-      return diff === lead;
-    });
     if (map.current.getSource("winds") && showWind === "on") {
       map.current
         .getSource("winds")
@@ -1144,31 +1193,87 @@ export default memo(function Map({
         );
         map.current.addSource("winds", {
           type: "geojson",
-          data: BuildWindGeo(filteredWinds, altitude),
+          data: BuildWindGeo(winds.data, altitude),
         });
-        map.current.addLayer({
-          id: "winds",
-          type: "symbol",
-          slot: "top",
-          source: "winds",
-          layout: {
-            "icon-image": ["get", "img"],
-            "icon-rotate": ["get", "rot"],
-            "icon-size": 0.3,
-            "text-field": ["get", "spd"],
-            "text-offset": [0, 1.25],
-            "text-anchor": "top",
+        map.current.addLayer(
+          {
+            id: "winds",
+            type: "symbol",
+            slot: "top",
+            source: "winds",
+            layout: {
+              "icon-image": ["get", "img"],
+              "icon-rotate": ["get", "rot"],
+              "icon-size": 0.3,
+              "text-field": ["get", "spd"],
+              "text-offset": [0, 1.25],
+              "text-anchor": "top",
+              "icon-allow-overlap": true,
+              "symbol-z-order": "source",
+            },
+            paint: {
+              "text-color": "lightskyblue",
+              "icon-emissive-strength": 1,
+              "text-emissive-strength": 1,
+            },
           },
-          paint: {
-            "text-color": "lightskyblue",
-            "icon-emissive-strength": 1,
-            "text-emissive-strength": 1,
-          },
-        });
+          map.current.getLayer("turb") ? "turb" : undefined,
+        );
       }
       AddWindArrows();
     }
-  }, [winds, lead, showWind, unit, done]);
+  }, [winds, showWind, unit, done]);
+
+  useEffect(() => {
+    if (turb === "off" || !turbComp.data) {
+      if (done && map.current.getSource("turb")) {
+        map.current.removeLayer("turb");
+        map.current.removeSource("turb");
+      }
+      return;
+    }
+
+    if (map.current.getSource("turb") && turb === "on") {
+      map.current.getSource("turb").setData(BuildTurbGeo(turbComp.data));
+    } else {
+      async function AddTurbDots() {
+        await Promise.all(
+          ["turb-smooth", "turb-lo", "turb-mid", "turb-hi"].map(
+            (item) =>
+              new Promise((resolve) => {
+                if (map.current.hasImage(item)) {
+                  resolve();
+                  return;
+                }
+                map.current.loadImage(`/${item}.png`, (error, image) => {
+                  if (!error && image && !map.current.hasImage(item)) {
+                    map.current.addImage(item, image);
+                  }
+                  resolve();
+                });
+              }),
+          ),
+        );
+        map.current.addSource("turb", {
+          type: "geojson",
+          data: BuildTurbGeo(turbComp.data),
+        });
+        map.current.addLayer({
+          id: "turb",
+          type: "symbol",
+          slot: "top",
+          source: "turb",
+          layout: {
+            "icon-image": ["get", "img"],
+            "icon-size": 0.02,
+            "icon-allow-overlap": true,
+            "symbol-z-order": "source",
+          },
+        });
+      }
+      AddTurbDots();
+    }
+  }, [turbComp, turb, done]);
 
   return (
     <>
@@ -1177,30 +1282,6 @@ export default memo(function Map({
         ref={mapContainer}
         className="rounded-lg w-[98vw] h-[75vh] min-[768px]:h-[53vh] min-[1000px]:h-[45vh] lmd:w-[58vw]! lmd:h-[80vh]!"
       />
-      {winds.data && winds.data.length > 0 && showWind === "on" ? (
-        <div className="absolute bottom-[5.5vh] md:bottom-1 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col gap-2 items-center ">
-          <p className="text-md text-blue-300 font-semibold">
-            {lead === 0 ? "Winds Aloft: Now" : `Winds Aloft: +${lead}h`}
-          </p>
-          <input
-            type="range"
-            min={0}
-            max={12}
-            step={1}
-            value={lead}
-            list="hour-ticks"
-            onChange={(e) => setLead(Number(e.target.value))}
-            className="w-[90vw] md:w-[30vw] bg-blue-300"
-          />
-          <datalist id="hour-ticks">
-            {Array.from({ length: 13 }, (_, i) => i).map((h) => (
-              <option key={h} value={h} />
-            ))}
-          </datalist>
-        </div>
-      ) : (
-        <></>
-      )}
 
       <div className="flex flex-col gap-2 items-start absolute top-1 left-1">
         <div
@@ -1213,8 +1294,16 @@ export default memo(function Map({
           <h3 className={`text-lg text-blue-300 font-bold`}>Options</h3>
           {winds.data && winds.data.length > 0 && showWind === "on" ? (
             <p className="text-md text-blue-300 font-semibold">
-              Winds @{" "}
+              WIND @{" "}
               {`${winds.alt} (${ConvertAlt(unit, winds.ft, "winds").toLocaleString()}${unit === "av" || unit === "imp" ? " ft" : " m"})`}
+            </p>
+          ) : (
+            <></>
+          )}
+          {turbComp.data && turbComp.data.length > 0 && turb === "on" ? (
+            <p className="text-md text-blue-300 font-semibold">
+              TURB @{" "}
+              {`${turbComp.alt} (${ConvertAlt(unit, turbComp.ft, "winds").toLocaleString()}${unit === "av" || unit === "imp" ? " ft" : " m"})`}
             </p>
           ) : (
             <></>
@@ -1231,19 +1320,20 @@ export default memo(function Map({
               radar === "on" ? "bg-fuchsia-300" : "bg-slate-400"
             } text-slate-900 font-semibold rounded-lg hover:cursor-pointer px-2 text-sm`}
           >
-            Radar
+            RADAR
           </div>
           <div
             onClick={() => {
-              clouds === "on" ? setClouds("off") : setClouds("on");
+              turb === "on" ? setTurb("off") : setTurb("on");
               isWeatherRefresh.current = false;
             }}
             className={`h-6 grid items-center justify-items-center ${
-              clouds === "on" ? "bg-fuchsia-300" : "bg-slate-400"
+              turb === "on" ? "bg-fuchsia-300" : "bg-slate-400"
             } text-slate-900 font-semibold rounded-lg hover:cursor-pointer px-2 text-sm`}
           >
-            Clouds
+            EN-RTE TURB
           </div>
+
           {winds.data && winds.data.length > 0 ? (
             <div
               onClick={() =>
@@ -1253,7 +1343,7 @@ export default memo(function Map({
                 showWind === "on" ? "bg-blue-300" : "bg-slate-400"
               } text-slate-900 font-semibold rounded-lg hover:cursor-pointer px-2 text-sm`}
             >
-              Winds Aloft
+              WINDS ALOFT
             </div>
           ) : (
             <></>
@@ -1263,7 +1353,7 @@ export default memo(function Map({
               onChange={(e) => setAdvType(e.target.value)}
               className={`h-6 bg-orange-300 text-center text-slate-900 font-semibold rounded-lg hover:cursor-pointer px-2 text-sm`}
             >
-              <option value={null}>Advisory</option>
+              <option value={null}>ADVISORY</option>
               <optgroup label="Weather">
                 <option value={"s"}>SIG WX</option>
                 <option value={"t"}>TURB</option>
@@ -1271,13 +1361,13 @@ export default memo(function Map({
                 <option value={"i"}>ICE</option>
               </optgroup>
               <optgroup label="Airspace (US)">
-                <option value={"a"}>All</option>
+                <option value={"a"}>ALL</option>
                 <option value={"art"}>ARTCC</option>
-                <option value={"b"}>Class B</option>
-                <option value={"c"}>Class C</option>
-                <option value={"d"}>Class D</option>
-                <option value={"e"}>Class E</option>
-                <option value={"o"}>Other</option>
+                <option value={"b"}>CLASS B</option>
+                <option value={"c"}>CLASS C</option>
+                <option value={"d"}>CLASS D</option>
+                <option value={"e"}>CLASS E</option>
+                <option value={"o"}>OTHER</option>
               </optgroup>
             </select>
           ) : (
@@ -1292,17 +1382,7 @@ export default memo(function Map({
               dayNight === "on" ? "bg-indigo-300" : "bg-slate-400"
             } text-slate-900 font-semibold rounded-lg hover:cursor-pointer px-2 text-sm`}
           >
-            Day | Night
-          </div>
-
-          <div
-            onClick={() => {
-              onSetType("flt");
-              details === "on" ? onSetDetails("off") : onSetDetails("on");
-            }}
-            className={`h-6 grid items-center justify-items-center bg-blue-900 font-semibold rounded-lg hover:cursor-pointer px-2 text-sm text-slate-300`}
-          >
-            More
+            DAY | NIGHT
           </div>
         </div>
       </div>

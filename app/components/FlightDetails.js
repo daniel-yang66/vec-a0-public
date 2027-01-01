@@ -176,7 +176,11 @@ export default function FlightDetails({
     }
   }, [flight]);
 
-  if (!loading && details === "on") {
+  useEffect(() => {
+    setAirport(details.split(",")[1]);
+  }, [details]);
+
+  if (!loading && details.includes("on")) {
     return (
       <>
         <Blur />

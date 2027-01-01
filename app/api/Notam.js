@@ -8,6 +8,7 @@ export default async function Notam(airport) {
       "x-rapidapi-host": "skylink-api.p.rapidapi.com",
       "Content-Type": "application/json",
     },
+    next: { revalidate: 3600 },
   };
 
   try {

@@ -114,11 +114,11 @@ export default function FlightSummary({ data, weather, tz, unit }) {
           <div className="w-[335px] flex justify-between -ml-4 -mb-14">
             <div className="inline-flex items-top">
               {symbols ? symbols.origin : <></>}
-              <p className="text-[18px] font-semibold">{`${ConvertTemp(unit, weather.origin.latest.temperature.value)}\xB0${unit === "met" || unit === "av" ? weather.origin.latest.units.temperature : "F"}`}</p>
+              <p className="text-[18px] font-semibold text-blue-300">{`${ConvertTemp(unit, weather.origin.latest.temperature.value)}\xB0${unit === "met" || unit === "av" ? weather.origin.latest.units.temperature : "F"}`}</p>
             </div>
             <div className="inline-flex items-top -mr-[6px] md:-mr-[11px]">
               {symbols ? symbols.destination : <></>}
-              <p className="text-[18px] font-semibold -mr-[13px]">{`${ConvertTemp(unit, weather.destination.latest.temperature.value)}\xB0${unit === "met" || unit === "av" ? weather.destination.latest.units.temperature : "F"}`}</p>
+              <p className="text-[18px] font-semibold -mr-[13px] text-blue-300">{`${ConvertTemp(unit, weather.destination.latest.temperature.value)}\xB0${unit === "met" || unit === "av" ? weather.destination.latest.units.temperature : "F"}`}</p>
             </div>{" "}
           </div>
 

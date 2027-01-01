@@ -63,17 +63,17 @@
   color: oklch(83.7% 0.128 66.29) !important;
 }
 
+.dep-pin,
+.arr-pin {
+  width: 18px;
+  height: 18px;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
 .dep-pin {
-  border-radius: 50%;
-  width: 12px;
-  height: 12px;
   background-color: oklch(70.7% 0.165 254.624);
 }
 .arr-pin {
-  border-radius: 50%;
   background-color: oklch(79.5% 0.184 86.047);
-  width: 12px;
-  height: 12px;
 }
 
 .asig {

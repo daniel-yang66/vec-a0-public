@@ -380,6 +380,7 @@ export default function All({ flightNo, route }) {
                 tz={stationData ? stationData.tz : null}
                 wx={stationData ? stationData.weather : null}
                 settings={settings}
+                onSetDetails={setDetails}
               />
             </div>
 
@@ -432,10 +433,7 @@ export default function All({ flightNo, route }) {
             />
             <Map
               flight={flight}
-              details={details}
               airports={stationData ? stationData.weather : null}
-              onSetDetails={setDetails}
-              onSetType={setType}
               unit={settings.unit}
               flightNo={flightNo}
               route={route}
@@ -450,7 +448,7 @@ export default function All({ flightNo, route }) {
       <h1
         className={`absolute top-[50vh] left-[50vw] -translate-x-1/2 -translate-y-1/2 grid gap-2 justify-items-center font-bold text-blue-300 text-[30px] md:text-[37px]`}
       >
-        No Active Flights
+        No Flights
       </h1>
     );
   }

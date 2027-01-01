@@ -5,6 +5,9 @@ export default async function Charts(airport) {
 
     const res = await fetch(
       `https://api-v2.aviationapi.com/v2/charts?airport=${airport}&airac=0`,
+      {
+        next: { revalidate: 86400 },
+      },
     );
 
     data = await res.json();

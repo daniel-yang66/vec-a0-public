@@ -1,8 +1,8 @@
-import { FaPlaneDeparture, FaPlaneArrival } from "react-icons/fa";
+import { FaPlaneDeparture, FaPlaneArrival, FaInfoCircle } from "react-icons/fa";
 import { StatusOrProgress } from "../utils/FlightFunctions";
 import { LuMoon, LuSunMedium } from "react-icons/lu";
 
-export default function FlightTimes({ data, tz, wx, settings }) {
+export default function FlightTimes({ data, tz, wx, settings, onSetDetails }) {
   if (!data || !tz || !wx) return;
   const timeData = StatusOrProgress(
     data,
@@ -27,10 +27,17 @@ export default function FlightTimes({ data, tz, wx, settings }) {
             <span
               className={`w-[10px] h-[10px] flex-none rounded-full ${timeData.out_status.color}`}
             ></span>
-            <h3 className="text-slate-300 text-lg">
-              Departure{" - "}
-              {`${timeData.out_status.var.time.replace("+", "").replace("-", "")}${timeData.out_status.var.sign === "+" ? " late" : " early"}`}
-            </h3>
+
+            <div className="flex gap-2 items-center">
+              <h3 className="text-slate-300 text-lg">
+                Departure{" - "}
+                {`${timeData.out_status.var.time.replace("+", "").replace("-", "")}${timeData.out_status.var.sign === "+" ? " late" : " early"}`}
+              </h3>
+              <FaInfoCircle
+                onClick={() => onSetDetails("on,dep")}
+                className={`text-blue-400 text-lg`}
+              />
+            </div>
           </div>
           <div className="flex items-center gap-2">
             <p className="text-lg text-blue-300">
@@ -69,10 +76,16 @@ export default function FlightTimes({ data, tz, wx, settings }) {
             <span
               className={`w-[10px] h-[10px] flex-none rounded-full ${timeData.in_status.color}`}
             ></span>
-            <h3 className="text-slate-300 text-lg">
-              Arrival{" - "}
-              {`${timeData.in_status.var.time.replace("+", "").replace("-", "")}${timeData.in_status.var.sign === "+" ? " late" : " early"}`}
-            </h3>
+            <div className="flex gap-2 items-center">
+              <h3 className="text-slate-300 text-lg">
+                Arrival{" - "}
+                {`${timeData.in_status.var.time.replace("+", "").replace("-", "")}${timeData.in_status.var.sign === "+" ? " late" : " early"}`}
+              </h3>
+              <FaInfoCircle
+                onClick={() => onSetDetails("on,arr")}
+                className={`text-blue-400 text-lg`}
+              />
+            </div>
           </div>
           <div className="flex items-center gap-2">
             <p className="text-lg text-blue-300">
