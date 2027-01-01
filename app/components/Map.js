@@ -424,7 +424,7 @@ export default memo(function Map({
         if (refresh) {
           return (
             item.id === flight.flight_icao &&
-            (Date.now() - item.time) / 60000 < 3
+            (Date.now() - item.time) / 60000 <= 3
           );
         } else {
           return item.id === flight.flight_icao;
@@ -436,7 +436,7 @@ export default memo(function Map({
         if (refresh) {
           return (
             item.id === flight.flight_icao &&
-            (Date.now() - item.time) / 60000 < 3
+            (Date.now() - item.time) / 60000 <= 3
           );
         } else {
           return item.id === flight.flight_icao;
